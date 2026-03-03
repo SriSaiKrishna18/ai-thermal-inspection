@@ -1,0 +1,145 @@
+version: "3.9"
+
+# ThermalGuard AI — Development Docker Compose
+# Starts all infrastructure services (DB, Redis, MinIO) + the API server.
+#
+# Usage:
+#   docker-compose up -d          # start all services
+#   docker-compose logs -f api    # tail API logs
+#   docker-compose down -v        # stop and remove volumes
+
+services:
+
+  # ── FastAPI Application ────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: thermalguard_api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://thermalguard:thermalguard@postgres:5432/thermalguard
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      DEBUG: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./:/app                        # mount source for hot reload in dev
+      - model_weights:/app/models      # persist model weights
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+
+  # ── Celery Worker ──────────────────────────────────────────────────────────
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: thermalguard_worker
+    environment:
+      DATABASE_URL: postgresql+asyncpg://thermalguard:thermalguard@postgres:5432/thermalguard
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      MINIO_ENDPOINT: minio:9000
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./:/app
+      - model_weights:/app/models
+    command: celery -A backend.tasks.celery_app worker --loglevel=info --concurrency=2
+    restart: unless-stopped
+
+  # ── PostgreSQL + TimescaleDB ───────────────────────────────────────────────
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    container_name: thermalguard_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: thermalguard
+      POSTGRES_PASSWORD: thermalguard
+      POSTGRES_DB: thermalguard
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/db/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thermalguard -d thermalguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ── Redis ──────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: thermalguard_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ── MinIO (S3-compatible object storage) ───────────────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: thermalguard_minio
+    ports:
+      - "9000:9000"    # API
+      - "9001:9001"    # Console UI
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Grafana (monitoring dashboard) ────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: thermalguard_grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./mlops/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./mlops/monitoring/grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  grafana_data:
+  model_weights:
+
+networks:
+  default:
+    name: thermalguard_net

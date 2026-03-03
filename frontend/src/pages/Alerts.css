@@ -1,0 +1,180 @@
+/* Alerts page styles */
+
+.alerts-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+}
+
+.alerts-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.alerts-header__stats {
+    display: flex;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+}
+
+.alerts-stat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.alerts-stat span:first-of-type {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.alerts-stat--emergency {
+    background: var(--color-emergency-bg);
+    color: var(--color-emergency);
+}
+
+.alerts-stat--critical {
+    background: var(--color-critical-bg);
+    color: var(--color-critical);
+}
+
+.alerts-stat--warning {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+
+.alerts-stat--unack {
+    background: var(--accent-bg);
+    color: var(--accent);
+}
+
+.alerts-header__filters {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+/* ── Alert Cards ─────────────────────────────────────────────────────────── */
+.alerts-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.alert-card {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-md);
+    padding: 0 !important;
+    overflow: hidden;
+    transition: all var(--transition-fast);
+}
+
+.alert-card--resolved {
+    opacity: 0.5;
+}
+
+.alert-card__left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md);
+}
+
+.alert-card__severity-bar {
+    width: 4px;
+    align-self: stretch;
+    border-radius: 2px;
+}
+
+.severity-bar--emergency {
+    background: var(--color-emergency);
+}
+
+.severity-bar--critical {
+    background: var(--color-critical);
+}
+
+.severity-bar--warning {
+    background: var(--color-warning);
+}
+
+.alert-card__icon {
+    color: var(--text-muted);
+}
+
+.alert-card--emergency .alert-card__icon {
+    color: var(--color-emergency);
+}
+
+.alert-card--critical .alert-card__icon {
+    color: var(--color-critical);
+}
+
+.alert-card--warning .alert-card__icon {
+    color: var(--color-warning);
+}
+
+.alert-card__body {
+    flex: 1;
+    padding: var(--space-md) 0;
+    min-width: 0;
+}
+
+.alert-card__top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: 4px;
+}
+
+.alert-card__equipment {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.alert-card__score {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: auto;
+    font-family: var(--font-mono);
+}
+
+.alert-card__message {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.alert-card__details {
+    display: flex;
+    gap: var(--space-md);
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+}
+
+.alert-card__details span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.alert-card__actions {
+    display: flex;
+    align-items: center;
+    padding: var(--space-md);
+}
+
+.alert-card__resolved-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--color-normal);
+}
